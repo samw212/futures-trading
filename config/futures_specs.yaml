@@ -1,0 +1,409 @@
+# ============================================================
+# Equity Index
+# ============================================================
+ES:
+  exchange: CME
+  name: "E-mini S&P 500"
+  multiplier: 50
+  tick_size: 0.25
+  tick_value: 12.50
+  margin_initial: 12650
+  margin_maintenance: 11500
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+NQ:
+  exchange: CME
+  name: "E-mini Nasdaq 100"
+  multiplier: 20
+  tick_size: 0.25
+  tick_value: 5.00
+  margin_initial: 17600
+  margin_maintenance: 16000
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+YM:
+  exchange: CBOT
+  name: "E-mini Dow"
+  multiplier: 5
+  tick_size: 1.0
+  tick_value: 5.00
+  margin_initial: 9500
+  margin_maintenance: 8600
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+RTY:
+  exchange: CME
+  name: "E-mini Russell 2000"
+  multiplier: 50
+  tick_size: 0.10
+  tick_value: 5.00
+  margin_initial: 6800
+  margin_maintenance: 6200
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+# ============================================================
+# Energy
+# ============================================================
+CL:
+  exchange: NYMEX
+  name: "Crude Oil WTI"
+  multiplier: 1000
+  tick_size: 0.01
+  tick_value: 10.00
+  margin_initial: 6500
+  margin_maintenance: 5900
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -10
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+NG:
+  exchange: NYMEX
+  name: "Natural Gas"
+  multiplier: 10000
+  tick_size: 0.001
+  tick_value: 10.00
+  margin_initial: 3200
+  margin_maintenance: 2900
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+RB:
+  exchange: NYMEX
+  name: "RBOB Gasoline"
+  multiplier: 42000
+  tick_size: 0.0001
+  tick_value: 4.20
+  margin_initial: 5500
+  margin_maintenance: 5000
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+HO:
+  exchange: NYMEX
+  name: "Heating Oil"
+  multiplier: 42000
+  tick_size: 0.0001
+  tick_value: 4.20
+  margin_initial: 5500
+  margin_maintenance: 5000
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+# ============================================================
+# Metals
+# ============================================================
+GC:
+  exchange: COMEX
+  name: "Gold"
+  multiplier: 100
+  tick_size: 0.10
+  tick_value: 10.00
+  margin_initial: 9500
+  margin_maintenance: 8600
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [2, 4, 6, 8, 12]
+
+SI:
+  exchange: COMEX
+  name: "Silver"
+  multiplier: 5000
+  tick_size: 0.005
+  tick_value: 25.00
+  margin_initial: 10000
+  margin_maintenance: 9100
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 5, 7, 9, 12]
+
+HG:
+  exchange: COMEX
+  name: "Copper"
+  multiplier: 25000
+  tick_size: 0.0005
+  tick_value: 12.50
+  margin_initial: 6000
+  margin_maintenance: 5400
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 5, 7, 9, 12]
+
+PL:
+  exchange: NYMEX
+  name: "Platinum"
+  multiplier: 50
+  tick_size: 0.10
+  tick_value: 5.00
+  margin_initial: 4500
+  margin_maintenance: 4100
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [1, 4, 7, 10]
+
+# ============================================================
+# Bonds / Rates
+# ============================================================
+ZB:
+  exchange: CBOT
+  name: "30-Year T-Bond"
+  multiplier: 1000
+  tick_size: 0.03125
+  tick_value: 31.25
+  margin_initial: 4400
+  margin_maintenance: 4000
+  commission_per_side: 1.50
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+ZN:
+  exchange: CBOT
+  name: "10-Year T-Note"
+  multiplier: 1000
+  tick_size: 0.015625
+  tick_value: 15.625
+  margin_initial: 2200
+  margin_maintenance: 2000
+  commission_per_side: 1.50
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+ZF:
+  exchange: CBOT
+  name: "5-Year T-Note"
+  multiplier: 1000
+  tick_size: 0.0078125
+  tick_value: 7.8125
+  margin_initial: 1500
+  margin_maintenance: 1350
+  commission_per_side: 1.50
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+ZT:
+  exchange: CBOT
+  name: "2-Year T-Note"
+  multiplier: 2000
+  tick_size: 0.0078125
+  tick_value: 15.625
+  margin_initial: 1000
+  margin_maintenance: 900
+  commission_per_side: 1.50
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+# ============================================================
+# Agriculture
+# ============================================================
+ZC:
+  exchange: CBOT
+  name: "Corn"
+  multiplier: 50
+  tick_size: 0.25
+  tick_value: 12.50
+  margin_initial: 1500
+  margin_maintenance: 1350
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "19:00-13:20"
+  roll_day: -5
+  months: [3, 5, 7, 9, 12]
+
+ZS:
+  exchange: CBOT
+  name: "Soybeans"
+  multiplier: 50
+  tick_size: 0.25
+  tick_value: 12.50
+  margin_initial: 2500
+  margin_maintenance: 2300
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "19:00-13:20"
+  roll_day: -5
+  months: [1, 3, 5, 7, 8, 9, 11]
+
+ZW:
+  exchange: CBOT
+  name: "Wheat"
+  multiplier: 50
+  tick_size: 0.25
+  tick_value: 12.50
+  margin_initial: 2000
+  margin_maintenance: 1800
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "19:00-13:20"
+  roll_day: -5
+  months: [3, 5, 7, 9, 12]
+
+ZL:
+  exchange: CBOT
+  name: "Soybean Oil"
+  multiplier: 60000
+  tick_size: 0.01
+  tick_value: 6.00
+  margin_initial: 1800
+  margin_maintenance: 1600
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "19:00-13:20"
+  roll_day: -5
+  months: [1, 3, 5, 7, 8, 9, 10, 12]
+
+CT:
+  exchange: ICE
+  name: "Cotton"
+  multiplier: 50000
+  tick_size: 0.01
+  tick_value: 5.00
+  margin_initial: 3000
+  margin_maintenance: 2700
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "21:00-14:20"
+  roll_day: -5
+  months: [3, 5, 7, 10, 12]
+
+KC:
+  exchange: ICE
+  name: "Coffee"
+  multiplier: 37500
+  tick_size: 0.05
+  tick_value: 18.75
+  margin_initial: 5500
+  margin_maintenance: 5000
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "04:15-13:30"
+  roll_day: -5
+  months: [3, 5, 7, 9, 12]
+
+SB:
+  exchange: ICE
+  name: "Sugar"
+  multiplier: 112000
+  tick_size: 0.01
+  tick_value: 11.20
+  margin_initial: 1200
+  margin_maintenance: 1100
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "03:30-13:00"
+  roll_day: -5
+  months: [3, 5, 7, 10]
+
+CC:
+  exchange: ICE
+  name: "Cocoa"
+  multiplier: 10
+  tick_size: 1.0
+  tick_value: 10.00
+  margin_initial: 6500
+  margin_maintenance: 5900
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "04:45-13:30"
+  roll_day: -5
+  months: [3, 5, 7, 9, 12]
+
+# ============================================================
+# FX
+# ============================================================
+EUR:
+  exchange: CME
+  name: "Euro FX"
+  multiplier: 125000
+  tick_size: 0.0001
+  tick_value: 12.50
+  margin_initial: 2600
+  margin_maintenance: 2400
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+JPY:
+  exchange: CME
+  name: "Japanese Yen"
+  multiplier: 12500000
+  tick_size: 0.0000005
+  tick_value: 6.25
+  margin_initial: 3300
+  margin_maintenance: 3000
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+GBP:
+  exchange: CME
+  name: "British Pound"
+  multiplier: 62500
+  tick_size: 0.0001
+  tick_value: 6.25
+  margin_initial: 2800
+  margin_maintenance: 2500
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
+
+AUD:
+  exchange: CME
+  name: "Australian Dollar"
+  multiplier: 100000
+  tick_size: 0.0001
+  tick_value: 10.00
+  margin_initial: 1800
+  margin_maintenance: 1600
+  commission_per_side: 2.25
+  slippage_ticks: 1
+  trading_hours: "18:00-17:00"
+  roll_day: -5
+  months: [3, 6, 9, 12]
