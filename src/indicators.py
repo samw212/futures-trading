@@ -1,98 +1,256 @@
-"""Indicator registry — type-safe factor access without string-name coupling.
+"""Technical indicators computed on OHLCV DataFrames.
 
-Wraps FactorPipeline to let strategies look up computed values by
-Factor *instance* rather than by reconstructing column name strings.
-
-    zscore = ZScore(period=20)
-
-    # Old way (fragile):
-    val = factors[f"zscore_{self.params.get('zscore_period', 20)}"]
-
-    # New way (type-safe):
-    val = registry.get(zscore)
+Each Indicator is a standalone callable: takes a DataFrame, returns a Series.
+Strategies hold Indicator instances as attributes and access values through
+the IndicatorBook that the engine passes each bar.
 """
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+
+import numpy as np
 import pandas as pd
 
-from .factors import Factor, FactorPipeline
 
+# ======================================================================
+# Base class
+# ======================================================================
 
-class IndicatorRegistry:
-    """Pre-computed indicator values with type-safe access."""
-
-    def __init__(self, df: pd.DataFrame, factors: list[Factor]):
-        self._pipeline = FactorPipeline(factors)
-        self._df = self._pipeline.compute_all(df)
-        self._factors = {id(f): f for f in factors}
-        self._name_map = {id(f): f.name for f in factors}
-
-    # ------------------------------------------------------------------
-    # Access by Factor instance (preferred)
-    # ------------------------------------------------------------------
-
-    def get(self, factor: Factor, idx: int | None = None) -> float | pd.Series:
-        """Look up a factor's value by its instance.
-
-        Args:
-            factor: The same Factor object declared in ``indicators()``.
-            idx: If provided, return the scalar at this *positional* index.
-                 If ``None``, return the full Series.
-
-        Returns:
-            Scalar float when *idx* is given, otherwise ``pd.Series``.
-        """
-        col = self._resolve(factor)
-        if idx is not None:
-            return self._df[col].iloc[idx]
-        return self._df[col]
-
-    def get_at(self, factor: Factor, timestamp: pd.Timestamp) -> float:
-        """Look up a factor value at a specific timestamp (label-based)."""
-        col = self._resolve(factor)
-        return self._df[col].at[timestamp]
-
-    # ------------------------------------------------------------------
-    # Bulk access
-    # ------------------------------------------------------------------
+class Indicator(ABC):
+    """Compute a single derived series from OHLCV data."""
 
     @property
-    def df(self) -> pd.DataFrame:
-        """Full DataFrame with OHLCV + all factor columns."""
-        return self._df
+    @abstractmethod
+    def name(self) -> str:
+        """Unique column name for this indicator (e.g. 'zscore_20')."""
+        ...
 
-    @property
-    def timestamps(self) -> list[pd.Timestamp]:
-        return self._df.index.tolist()
+    @abstractmethod
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        """Return a Series aligned with *df*'s index."""
+        ...
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({self.name!r})"
+
+
+# ======================================================================
+# IndicatorBook — typed access, no string coupling
+# ======================================================================
+
+class IndicatorBook:
+    """Pre-computed indicator values for the whole DataFrame.
+
+    Strategies access values by passing the *Indicator instance* they
+    declared, not a string column name.  This eliminates the old
+    ``factors[f"zscore_{period}"]`` pattern.
+    """
+
+    def __init__(self, df: pd.DataFrame, indicators: list[Indicator]):
+        self._df = df.copy()
+        self._name_map: dict[str, Indicator] = {}
+        for ind in indicators:
+            col = ind.name
+            if col not in self._df.columns:
+                self._df[col] = ind.compute(df)
+            self._name_map[col] = ind
+
+    # -- per-bar access (used inside the engine loop) --
+
+    def get(self, indicator: Indicator, bar_idx: int) -> float:
+        """Return the indicator value at positional index *bar_idx*."""
+        return self._df[indicator.name].iloc[bar_idx]
+
+    # -- whole-series access (useful for vectorised strategies) --
+
+    def series(self, indicator: Indicator) -> pd.Series:
+        return self._df[indicator.name]
+
+    # -- bar access --
 
     def bar(self, idx: int) -> pd.Series:
-        """Return the full row (OHLCV + factors) at positional index *idx*."""
+        """Return the full row (OHLCV + indicators) at positional index."""
         return self._df.iloc[idx]
+
+    @property
+    def timestamps(self) -> pd.DatetimeIndex:
+        return self._df.index
 
     def __len__(self) -> int:
         return len(self._df)
 
-    # ------------------------------------------------------------------
-    # Internal
-    # ------------------------------------------------------------------
+    @property
+    def df(self) -> pd.DataFrame:
+        return self._df
 
-    def _resolve(self, factor: Factor) -> str:
-        """Resolve a Factor instance to its column name."""
-        # Fast path: exact same object
-        fid = id(factor)
-        if fid in self._name_map:
-            return self._name_map[fid]
 
-        # Slow path: match by name (for factors reconstructed across calls)
-        name = factor.name
-        if name in self._df.columns:
-            # Cache for future lookups
-            self._name_map[fid] = name
-            self._factors[fid] = factor
-            return name
+# ======================================================================
+# Built-in indicators
+# ======================================================================
 
-        raise KeyError(
-            f"Factor '{name}' not found in registry.  "
-            f"Available: {[f.name for f in self._factors.values()]}"
-        )
+class SMA(Indicator):
+    def __init__(self, period: int = 20, column: str = "close"):
+        self.period = period
+        self.column = column
+
+    @property
+    def name(self) -> str:
+        return f"sma_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        return df[self.column].rolling(self.period).mean()
+
+
+class EMA(Indicator):
+    def __init__(self, period: int = 20, column: str = "close"):
+        self.period = period
+        self.column = column
+
+    @property
+    def name(self) -> str:
+        return f"ema_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        return df[self.column].ewm(span=self.period, adjust=False).mean()
+
+
+class RSI(Indicator):
+    def __init__(self, period: int = 14):
+        self.period = period
+
+    @property
+    def name(self) -> str:
+        return f"rsi_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        delta = df["close"].diff()
+        gain = delta.clip(lower=0)
+        loss = (-delta).clip(lower=0)
+        avg_gain = gain.ewm(alpha=1 / self.period, min_periods=self.period, adjust=False).mean()
+        avg_loss = loss.ewm(alpha=1 / self.period, min_periods=self.period, adjust=False).mean()
+        rs = avg_gain / avg_loss
+        return 100 - (100 / (1 + rs))
+
+
+class ATR(Indicator):
+    def __init__(self, period: int = 14):
+        self.period = period
+
+    @property
+    def name(self) -> str:
+        return f"atr_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        high, low = df["high"], df["low"]
+        prev_close = df["close"].shift(1)
+        tr = pd.concat(
+            [high - low, (high - prev_close).abs(), (low - prev_close).abs()],
+            axis=1,
+        ).max(axis=1)
+        return tr.ewm(span=self.period, adjust=False).mean()
+
+
+class VWAP(Indicator):
+    """Session VWAP — resets each calendar date."""
+
+    @property
+    def name(self) -> str:
+        return "vwap"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        typical = (df["high"] + df["low"] + df["close"]) / 3
+        vol = df["volume"].replace(0, np.nan)
+        tp_vol = typical * vol
+        dates = df.index.date
+        cum_tp_vol = tp_vol.groupby(dates).cumsum()
+        cum_vol = vol.groupby(dates).cumsum()
+        return (cum_tp_vol / cum_vol).fillna(typical)
+
+
+class ZScore(Indicator):
+    """Rolling z-score of close vs its moving average."""
+
+    def __init__(self, period: int = 20):
+        self.period = period
+
+    @property
+    def name(self) -> str:
+        return f"zscore_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        close = df["close"]
+        mean = close.rolling(self.period).mean()
+        std = close.rolling(self.period).std()
+        return (close - mean) / std
+
+
+class BollingerWidth(Indicator):
+    def __init__(self, period: int = 20, num_std: float = 2.0):
+        self.period = period
+        self.num_std = num_std
+
+    @property
+    def name(self) -> str:
+        return f"bb_width_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        sma = df["close"].rolling(self.period).mean()
+        std = df["close"].rolling(self.period).std()
+        upper = sma + self.num_std * std
+        lower = sma - self.num_std * std
+        return (upper - lower) / sma
+
+
+class Momentum(Indicator):
+    def __init__(self, period: int = 10):
+        self.period = period
+
+    @property
+    def name(self) -> str:
+        return f"momentum_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        return df["close"].pct_change(self.period)
+
+
+class DonchianHigh(Indicator):
+    def __init__(self, period: int = 20):
+        self.period = period
+
+    @property
+    def name(self) -> str:
+        return f"donchian_high_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        return df["high"].rolling(self.period).max()
+
+
+class DonchianLow(Indicator):
+    def __init__(self, period: int = 20):
+        self.period = period
+
+    @property
+    def name(self) -> str:
+        return f"donchian_low_{self.period}"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        return df["low"].rolling(self.period).min()
+
+
+class MACD(Indicator):
+    def __init__(self, fast: int = 12, slow: int = 26, signal: int = 9):
+        self.fast = fast
+        self.slow = slow
+        self.signal_period = signal
+
+    @property
+    def name(self) -> str:
+        return "macd_hist"
+
+    def compute(self, df: pd.DataFrame) -> pd.Series:
+        fast_ema = df["close"].ewm(span=self.fast, adjust=False).mean()
+        slow_ema = df["close"].ewm(span=self.slow, adjust=False).mean()
+        macd_line = fast_ema - slow_ema
+        signal_line = macd_line.ewm(span=self.signal_period, adjust=False).mean()
+        return macd_line - signal_line
