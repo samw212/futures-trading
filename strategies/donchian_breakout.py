@@ -1,18 +1,78 @@
 """Donchian Channel Breakout (Turtle Trading)
 
-Buy on 20-day high breakout, sell on 20-day low breakout.
-Exit long on 10-day low, exit short on 10-day high.
-Position: 1 contract.
+Buy on N-day high breakout, sell on N-day low breakout.
+Exit long on M-day low, exit short on M-day high.
+
+Supports both the new AlphaModel interface and the legacy Strategy interface.
 """
 
 from __future__ import annotations
 
 import pandas as pd
 
+from src.alpha import AlphaModel, TargetPosition
+from src.contracts import ContractSpec
 from src.factors import ATR, DonchianHigh, DonchianLow, Factor
+from src.indicators import IndicatorRegistry
 from src.orders import Order, OrderSide, OrderType
 from src.strategy import Strategy
 
+
+# ======================================================================
+# New interface — AlphaModel
+# ======================================================================
+
+class DonchianBreakoutAlpha(AlphaModel):
+    """Donchian channel breakout as an AlphaModel."""
+
+    def __init__(self, symbol: str, spec: ContractSpec, params: dict | None = None):
+        super().__init__(symbol, spec, params)
+        entry = self.params.get("entry_period", 20)
+        exit_p = self.params.get("exit_period", 10)
+        self.high_entry = DonchianHigh(period=entry)
+        self.low_entry = DonchianLow(period=entry)
+        self.high_exit = DonchianHigh(period=exit_p)
+        self.low_exit = DonchianLow(period=exit_p)
+        self.atr = ATR(period=20)
+
+    @property
+    def name(self) -> str:
+        return "donchian_breakout"
+
+    def indicators(self) -> list[Factor]:
+        return [self.high_entry, self.low_entry, self.high_exit,
+                self.low_exit, self.atr]
+
+    def on_bar(self, timestamp, bar, indicators, current_position):
+        he = indicators.get_at(self.high_entry, timestamp)
+        le = indicators.get_at(self.low_entry, timestamp)
+        hx = indicators.get_at(self.high_exit, timestamp)
+        lx = indicators.get_at(self.low_exit, timestamp)
+
+        if any(pd.isna(v) for v in [he, le, hx, lx]):
+            return TargetPosition(self.symbol, 0, 0.0)
+
+        close = bar["close"]
+
+        if current_position == 0:
+            if close >= he:
+                return TargetPosition(self.symbol, 1, 1.0)
+            elif close <= le:
+                return TargetPosition(self.symbol, -1, 1.0)
+            return TargetPosition(self.symbol, 0, 0.0)
+        elif current_position > 0:
+            if close <= lx:
+                return TargetPosition(self.symbol, 0, 0.0)  # exit long
+            return TargetPosition(self.symbol, 1, 1.0)  # hold
+        else:
+            if close >= hx:
+                return TargetPosition(self.symbol, 0, 0.0)  # exit short
+            return TargetPosition(self.symbol, -1, 1.0)  # hold
+
+
+# ======================================================================
+# Legacy interface — Strategy
+# ======================================================================
 
 class DonchianBreakout(Strategy):
 
@@ -49,18 +109,14 @@ class DonchianBreakout(Strategy):
         orders = []
 
         if pos == 0:
-            # Entry: breakout above 20-day high
             if close >= factors[high_entry]:
                 orders.append(Order(timestamp, self.symbol, OrderSide.BUY, OrderType.MARKET, 1))
-            # Entry: breakdown below 20-day low
             elif close <= factors[low_entry]:
                 orders.append(Order(timestamp, self.symbol, OrderSide.SELL, OrderType.MARKET, 1))
         elif pos > 0:
-            # Exit long on 10-day low
             if close <= factors[low_exit]:
                 orders.append(Order(timestamp, self.symbol, OrderSide.SELL, OrderType.MARKET, 1))
         elif pos < 0:
-            # Exit short on 10-day high
             if close >= factors[high_exit]:
                 orders.append(Order(timestamp, self.symbol, OrderSide.BUY, OrderType.MARKET, 1))
 
